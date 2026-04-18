@@ -53,6 +53,7 @@ Implementing something = making all tests green for that thing.
 - Implement `learnfp/functor/Maybe.scala`
 - Implement `learnfp/functor/List.scala`
 - Implement `learnfp/functor/Disjunction.scala`
+- Implement `learnfp/functor/Reader.scala`
 - Implement `learnfp/functor/Writer.scala`
 - Implement `learnfp/functor/State.scala`
 - Extra material:
@@ -67,6 +68,7 @@ Implementing something = making all tests green for that thing.
 - Implement `learnfp/monad/Maybe.scala`
 - Implement `learnfp/monad/List.scala`
 - Implement `learnfp/monad/Disjunction.scala`
+- Implement `learnfp/functor/Reader.scala`
 - Implement `learnfp/monad/Writer.scala`
 - Implement `learnfp/monad/State.scala`
 - Extra material
@@ -84,6 +86,7 @@ Implementing something = making all tests green for that thing.
 - Implement `learnfp/applicative/Maybe.scala`
 - Implement `learnfp/applicative/List.scala`
 - Implement `learnfp/applicative/Disjunction.scala`
+- Implement `learnfp/functor/Reader.scala`
 - Implement `learnfp/applicative/Writer.scala`
 - Implement `learnfp/applicative/State.scala`
 - Extra material 
@@ -107,6 +110,7 @@ Implementing something = making all tests green for that thing.
 - Observe general monad transformer typeclass in `learnfp/transformer/MonadTransformer.scala`
 - Implement `learnfp/transformer/IdT.scala`
 - Implement `learnfp/transformer/MaybeT.scala`
+- Implement `learnfp/transformer/ReaderT.scala`
 - Implement `learnfp/transformer/WriterT.scala`
 - Implement `learnfp/transformer/StateT.scala`
 - Extra material: 
@@ -131,16 +135,8 @@ Implementing something = making all tests green for that thing.
 - Implement `learnfp/comonad/Id.scala`
 - Implement `learnfp/comonad/Env.scala`
   
-### Bonus ###
-
-- Implement Reader functor, monad, applicative and write unit tests for that
-- Implement ReaderT and write unit tests for that
-- Implement applicative for monad transformers
-- Implement applicative for Free
-
 # What was left out #
 
-- Reader/ReaderT
 - Eff
 
 # Bugs/Issues #
