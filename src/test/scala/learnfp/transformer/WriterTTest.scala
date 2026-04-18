@@ -6,6 +6,8 @@ import learnfp.functor.Writer
 import learnfp.monad.MonadOps.toMonadOpsPure
 import learnfp.monoid.ListMonoid._
 import learnfp.transformer.WriterT._
+import learnfp.applicative.IdInstance._
+import learnfp.applicative.MaybeInstance._
 
 class WriterTTest extends WordSpecLike with Matchers {
   "WriterT" should {
@@ -55,6 +57,30 @@ class WriterTTest extends WordSpecLike with Matchers {
           z <- 30.pure[App]
         } yield { (x, y, z) }
       }.runWriterT().asInstanceOf[Nothing[Unit]] shouldBe nothing[Unit]()
+    }
+
+    "applicative with Id" in {
+      type App[A] = WriterT[A, Id, List[String]]
+      val ap = writerTApplicativeInstance[List[String], Id]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runWriterT().value shouldBe (List(), 30)
+    }
+
+    "applicative with Maybe just" in {
+      type App[A] = WriterT[A, Maybe, List[String]]
+      val ap = writerTApplicativeInstance[List[String], Maybe]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runWriterT().asInstanceOf[Just[(List[String], Int)]].value shouldBe (List(), 30)
+    }
+
+    "applicative with Maybe nothing" in {
+      type App[A] = WriterT[A, Maybe, List[String]]
+      val ap = writerTApplicativeInstance[List[String], Maybe]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(WriterT[Int, Maybe, List[String]](() => nothing())))(ap.pure(20))
+      result.runWriterT().asInstanceOf[Nothing[Unit]] shouldBe nothing[Unit]()
     }
 
     import learnfp.functor.State
