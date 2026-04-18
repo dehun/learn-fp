@@ -6,6 +6,8 @@ import learnfp.functor.StateInstance._
 import learnfp.monad.{Monad, MonadOps}
 import learnfp.monad.MonadOps._
 import learnfp.monad.StateInstance._
+import learnfp.applicative.Applicative
+import learnfp.applicative.FxApplicativeOps
 
 case class StateT[S, M[_], A](runStateT: S => M[(S, A)])(implicit m:Monad[M])
 
@@ -30,6 +32,25 @@ object StateT {
 
   implicit def stateTToMonadOps[S, M[_], A](a:StateT[S, M, A])(implicit f:Functor[M], m:Monad[M]) =
     new MonadOps[A, ({type E[X] = StateT[S, M, X]})#E](a)
+
+  implicit def stateTApplicativeInstance[S, M[_]](implicit f:Functor[M], m:Monad[M], ap: Applicative[M]) = 
+    new Applicative[({type E[X] = StateT[S, M, X]})#E]() {
+      override def pure[A](a: A): StateT[S,M,A] = StateT(m.pure(_, a))
+
+      override def <*>[A, R](fx: StateT[S,M,A => R])(a: StateT[S,M,A]): StateT[S,M,R] = StateT { s => 
+        // lift operation into container with inner State
+        val lifted: M[A => (S, R)] = f.fmap(fx.runStateT(s)){
+          case (newState, aToR) => (innerA: A) => (newState, aToR(innerA))
+        }
+        // prepare operand of container as State
+        val operand: M[A] = f.fmap(a.runStateT(s))(_._2)
+        // apply with outer applicative
+        ap.<*>(lifted)(operand)
+      }
+    }
+
+  implicit def idtToFxApplicativeOps[S, M[_], A, R](a: StateT[S, M, A => R])(implicit applicative: Applicative[M]): FxApplicativeOps[A, R, ({type E[X] = StateT[S, M, X]})#E] = 
+    new FxApplicativeOps[A, R, ({type E[X] = StateT[S, M, X]})#E](a)
 
   implicit def stateTMonadTransformerInstance[S, M[_]](implicit f:Functor[M], m:Monad[M]) =
     new MonadTransformer[M, ({type E[X, Y[_]] = StateT[S, Y, X]})#E] {
