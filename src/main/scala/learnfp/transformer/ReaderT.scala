@@ -6,6 +6,7 @@ import learnfp.functor.FunctorOps._
 import learnfp.monad.{Monad, MonadOps}
 import learnfp.monad.MonadOps._
 import learnfp.applicative.Applicative
+import learnfp.applicative.FxApplicativeOps
 
 case class ReaderT[A, M[_], R](runReaderT:R => M[A])(implicit f:Functor[M], m:Monad[M])
 
@@ -35,6 +36,10 @@ object ReaderT {
 
       override def <*>[A, B](fx: ReaderT[A => B,M,R])(a: ReaderT[A,M,R]): ReaderT[B,M,R] = ???
     }
+
+  implicit def readerTToFxApplicativeOps[A, RR, M[_], R](a: ReaderT[A => RR, M, R])(implicit applicative: Applicative[M]): FxApplicativeOps[A, RR, ({type E[X] = ReaderT[X, M, R]})#E] = 
+    new FxApplicativeOps[A, RR, ({type E[X] = ReaderT[X, M, R]})#E](a)
+
 
   def pure[A, M[_], R](a:A)(implicit f:Functor[M], m:Monad[M]) = readerTMonadInstance[R, M].pure(a)
 
