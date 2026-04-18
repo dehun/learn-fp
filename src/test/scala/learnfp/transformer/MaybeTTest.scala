@@ -9,6 +9,8 @@ import learnfp.monad.IdInstance._
 import learnfp.monad.MonadOps.toMonadOpsPure
 import learnfp.functor.FunctorOps._
 import learnfp.monad.Monad
+import learnfp.applicative.IdInstance._
+import learnfp.applicative.MaybeInstance._
 
 class MaybeTTest extends WordSpecLike with Matchers {
   "MaybeT" should {
@@ -71,6 +73,29 @@ class MaybeTTest extends WordSpecLike with Matchers {
           y <- 20.pure[App]
         } yield {(x, y)}
       }.runMaybeT shouldBe RightDisjunction(nothing())
+    }
+
+    "applicative with Id" in {
+      type App[A] = MaybeT[A, Id]
+      val ap = maybeTApplicativeInstance[Id]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runMaybeT shouldBe Id(Just(30))
+    }
+
+    "applicative with Maybe just" in {
+      type App[A] = MaybeT[A, Maybe]
+      val ap = maybeTApplicativeInstance[Maybe]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runMaybeT shouldBe Just(Just(30))
+    }
+
+    "applicative with Maybe nothing" in {
+      type App[A] = MaybeT[A, Maybe]
+      val ap = maybeTApplicativeInstance[Maybe]
+      val result = ap.<*>(MaybeT(nothing[Maybe[Int => Int]]()))(ap.pure(10))
+      result.runMaybeT shouldBe nothing()
     }
 
     import learnfp.functor.State

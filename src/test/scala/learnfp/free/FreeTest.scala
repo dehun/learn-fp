@@ -5,6 +5,8 @@ import learnfp.free.Free._
 import learnfp.functor.{Functor, Id, StateInstance}
 import learnfp.functor.IdInstance._
 import learnfp.monad.IdInstance._
+import learnfp.functor.Writer
+import learnfp.applicative.Applicative
 
 class FreeTest extends WordSpecLike with Matchers {
   "Free" should {
@@ -41,6 +43,26 @@ class FreeTest extends WordSpecLike with Matchers {
         np3 <- right(np2, 1)
       } yield np3
       Free.foldF(program)(new MovementToId()) shouldBe Id(Position(x=10 + 2 + 1, y=10 + 2))
+    }
+
+    "applicative combines independent Free values" in {
+      type FreeId[A] = Free[Id, A]
+      val ap = freeApplicativeInstance[Id]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      Free.foldF(result)(new Natural[Id, Id] {
+        override def transform[A](a: Id[A]): Id[A] = a
+      }) shouldBe Id(30)
+    }
+
+    "applicative with LiftF values" in {
+      type FreeId[A] = Free[Id, A]
+      val ap = freeApplicativeInstance[Id]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(Free.liftF(Id(10))))(Free.liftF(Id(20)))
+      Free.foldF(result)(new Natural[Id, Id] {
+        override def transform[A](a: Id[A]): Id[A] = a
+      }) shouldBe Id(30)
     }
 
     import learnfp.functor.State

@@ -3,8 +3,10 @@ package learnfp.transformer
 import learnfp.functor.Functor
 import learnfp.functor.Maybe.{Just, Maybe, Nothing}
 import learnfp.monad.{Monad, MonadOps}
+import learnfp.applicative.{Applicative, FxApplicativeOps}
 import learnfp.functor.FunctorOps._
 import learnfp.monad.MonadOps._
+import learnfp.applicative.ApplicativeOps._
 
 case class MaybeT[A, M[_]](runMaybeT:M[Maybe[A]])(implicit f:Functor[M], m:Monad[M])
 
@@ -20,6 +22,16 @@ object MaybeT {
 
   implicit def maybeTToMonadOps[A, M[_]](a:MaybeT[A, M])(implicit m:Monad[M], f:Functor[M]) =
     new MonadOps[A, ({type E[X] = MaybeT[X, M]})#E](a)
+
+  implicit def maybeTApplicativeInstance[M[_]](implicit f: Functor[M], m: Monad[M], ap: Applicative[M]) = new Applicative[({type E[X] = MaybeT[X, M]})#E] {
+    override def pure[A](a: A): MaybeT[A,M] = ???
+
+    override def <*>[A, R](fx: MaybeT[A => R,M])(a: MaybeT[A,M]): MaybeT[R,M] = ???
+  }
+
+  implicit def maybeTToFxApplicativeOps[A, R, F[_]](a: MaybeT[A => R, F])(implicit applicative: Applicative[F]): FxApplicativeOps[A, R, ({type E[X] = MaybeT[X, F]})#E] = 
+    new FxApplicativeOps[A, R, ({type E[X] = MaybeT[X, F]})#E](a)
+
 
   implicit def maybeTMonadTransInstance[M[_]](implicit f:Functor[M], m:Monad[M]) = new MonadTransformer[M, MaybeT] {
     override def lift[A](a: M[A]): MaybeT[A, M] = ???

@@ -24,6 +24,8 @@ import learnfp.functor.DisjunctionInstance._
 import learnfp.monad.DisjunctionInstance._
 
 import learnfp.transformer.MonadTransformer._
+import learnfp.applicative.IdInstance._
+import learnfp.applicative.MaybeInstance._
 
 class IdTTest extends WordSpecLike with Matchers {
   "IdT" should {
@@ -86,6 +88,30 @@ class IdTTest extends WordSpecLike with Matchers {
 
     "lift with Disjunction" in {
       testLift[({type E[X] = Disjunction[String, X]})#E]
+    }
+
+    "applicative with Id" in {
+      type App[A] = IdT[A, Id]
+      val ap = idtApplicativeInstance[Id]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runIdT shouldBe Id(Id(30))
+    }
+
+    "applicative with Maybe just" in {
+      type App[A] = IdT[A, Maybe]
+      val ap = idtApplicativeInstance[Maybe]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runIdT shouldBe Just(Id(30))
+    }
+
+    "applicative with Maybe nothing" in {
+      type App[A] = IdT[A, Maybe]
+      val ap = idtApplicativeInstance[Maybe]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(IdT(nothing[Id[Int]]())))(ap.pure(20))
+      result.runIdT shouldBe nothing[Id[Int]]()
     }
 
     import learnfp.functor.State
