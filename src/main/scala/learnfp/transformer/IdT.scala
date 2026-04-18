@@ -12,9 +12,6 @@ object IdT {
     override def fmap[A, B](a: IdT[A, F])(fx: A => B): IdT[B, F] = ???
   }
 
-  implicit def idtToFunctorOps[A, F[_]](a: IdT[A, F])(implicit f: Functor[F]): FunctorOps[A, ({type E[X] = IdT[X, F]})#E] = 
-    new FunctorOps[A, ({type E[X] = IdT[X, F]})#E](a)
-
   implicit def idtMonadInstance[M[_]](implicit outerMonad:Monad[M], outerFunctor:Functor[M]) = new Monad[({type E[X] = IdT[X, M]})#E] {
     override def pure[A](a: A): IdT[A, M] = ???
     override def flatMap[A, B](a: IdT[A, M])(fx: A => IdT[B, M]): IdT[B, M] = ???
