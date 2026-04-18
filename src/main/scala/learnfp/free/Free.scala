@@ -4,6 +4,8 @@ import learnfp.monad.{Monad, MonadOps}
 import learnfp.functor.{Functor, FunctorOps}
 
 import scala.annotation.tailrec
+import learnfp.applicative.Applicative
+import learnfp.applicative.FxApplicativeOps
 
 sealed trait Free[F[_], A]
 final case class Return[F[_], A](a:A) extends Free[F, A]
@@ -27,6 +29,16 @@ object Free {
   }
 
   implicit def freeToMonadOps[F[_], A](a:Free[F, A]) = new MonadOps[A, ({type E[X] = Free[F, X]})#E](a)
+
+  implicit def freeApplicativeInstance[F[_]] = new Applicative[({type E[X] = Free[F, X]})#E] {
+    override def pure[A](a: A): Free[F,A] = Return(a)
+
+    override def <*>[A, R](fx: Free[F,A => R])(a: Free[F,A]): Free[F,R] = 
+      FlatMap(fx, (f: A => R) => FlatMap(a, (innerA: A) => Return(f(innerA))))
+  }
+
+  implicit def freeToFxApplicativeOps[F[_], A, R](a: Free[F, A => R])(implicit applicative: Applicative[F]): FxApplicativeOps[A, R, ({type E[X] = Free[F, X]})#E] = 
+    new FxApplicativeOps[A, R, ({type E[X] = Free[F, X]})#E](a)
 
   def liftF[F[_], A](a:F[A]):Free[F, A] = LiftF[F, A](a)
 

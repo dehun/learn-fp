@@ -9,6 +9,8 @@ import learnfp.monoid.Monoid
 import learnfp.monoid.MonoidOps._
 import learnfp.functor.WriterInstance._
 import learnfp.monad.WriterInstance._
+import learnfp.applicative.Applicative
+import learnfp.applicative.FxApplicativeOps
 
 case class WriterT[A, M[_], W](runWriterT:() => M[(W, A)])(implicit f:Functor[M], m:Monad[M], w:Monoid[W])
 
@@ -48,6 +50,28 @@ object WriterT {
   def pure[A, M[_], W](a:A)(implicit f:Functor[M], m:Monad[M], w:Monoid[W]) = WriterT { () =>
      m.pure((w.mzero, a))
   }
+
+  implicit def writerTApplicativeInstance[W, M[_]](implicit f:Functor[M], m:Monad[M], ap: Applicative[M], w:Monoid[W]) = 
+    new Applicative[({type E[X] = WriterT[X, M, W]})#E]() {
+      override def pure[A](a: A): WriterT[A,M,W] = WriterT(() => m.pure((w.mzero, a)))
+
+      override def <*>[A, R](fx: WriterT[A => R,M,W])(a: WriterT[A,M,W]): WriterT[R,M,W] = WriterT{ () => 
+          // lift operation into container with inner Writer
+          val lifted: M[((W, A)) => (W, R)] = f.fmap(fx.runWriterT()){
+            case (firstW, aToR) => {
+              case (secondW, innerA) => (w.mappend(firstW, secondW), aToR(innerA))
+            }
+          }
+          // prepare operand of container as Writer
+          val operand: M[(W, A)] = a.runWriterT()
+          // apply with outer applicative
+          ap.<*>(lifted)(operand)
+        }
+    }
+
+  implicit def writerTToFxApplicativeOps[A, R, M[_], W](a: WriterT[A => R, M, W])(implicit applicative: Applicative[M]): FxApplicativeOps[A, R, ({type E[X] = WriterT[X, M, W]})#E] = 
+    new FxApplicativeOps[A, R, ({type E[X] = WriterT[X, M, W]})#E](a)
+
 
   implicit def writerTMonadTransInstance[A, M[_], W](implicit f:Functor[M], m:Monad[M], w:Monoid[W]) =
     new MonadTransformer[M, ({type E[X, Y[_]] = WriterT[X, Y, W]})#E] {
