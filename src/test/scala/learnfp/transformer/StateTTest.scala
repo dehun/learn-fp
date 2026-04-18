@@ -28,9 +28,36 @@ class StateTTest extends WordSpecLike with Matchers {
       }.runStateT("null") shouldBe Id(("drie", (10, 20, 30)))
     }
 
+    import learnfp.applicative.IdInstance._
+    import learnfp.applicative.MaybeInstance._
+
+    "applicative with Id" in {
+      type App[A] = StateT[String, Id, A]
+      val ap = stateTApplicativeInstance[String, Id]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runStateT("null") shouldBe Id(("null", 30))
+    }
+
     import learnfp.functor.Maybe._
     import learnfp.functor.MaybeInstance._
     import learnfp.monad.MaybeInstance._
+
+    "applicative with Maybe just" in {
+      type App[A] = StateT[String, Maybe, A]
+      val ap = stateTApplicativeInstance[String, Maybe]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(ap.pure(10)))(ap.pure(20))
+      result.runStateT("null") shouldBe Just(("null", 30))
+    }
+
+    "applicative with Maybe nothing" in {
+      type App[A] = StateT[String, Maybe, A]
+      val ap = stateTApplicativeInstance[String, Maybe]
+      val f = {(x: Int, y: Int) => x + y}.curried
+      val result = ap.<*>(ap.<*>(ap.pure(f))(StateT[String, Maybe, Int](_ => nothing())))(ap.pure(20))
+      result.runStateT("null") shouldBe nothing[Unit]()
+    }
 
     "work with Maybe just" in {
       type App[A] = StateT[String, Maybe, A];
